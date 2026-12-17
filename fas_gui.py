@@ -16,8 +16,12 @@ def log(msg):
 
 def run_fb(args):
     flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
-    res = subprocess.run(["fastboot"] + args, capture_output=True, text=True, errors="ignore", creationflags=flags)
-    return (res.stdout + "\n" + res.stderr).strip(), res.returncode
+    try:
+        res = subprocess.run(["fastboot"] + args, capture_output=True, text=True, errors="ignore", creationflags=flags)
+        return (res.stdout + "\n" + res.stderr).strip(), res.returncode
+    except FileNotFoundError:
+        return "FAILED: fastboot.exe not found! Keep fastboot.exe in the same folder.", 1
+        
 
 def refresh_device():
     dev_out, _ = run_fb(["devices"])
