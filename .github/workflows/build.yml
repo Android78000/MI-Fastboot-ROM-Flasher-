@@ -1,0 +1,48 @@
+name: Build Windows EXE & Linux Binary
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install PyInstaller
+        run: pip install pyinstaller
+      - name: Download Real Google Fastboot (Windows)
+        run: |
+          Invoke-WebRequest -Uri "https://google.com" -OutFile "platform-tools.zip"
+          Expand-Archive -Path "platform-tools.zip" -DestinationPath "pt"
+          mkdir release_win
+          Copy-Item "pt\platform-tools\fastboot.exe" "release_win\"
+          Copy-Item "pt\platform-tools\AdbWinApi.dll" "release_win\"
+          Copy-Item "pt\platform-tools\AdbWinUsbApi.dll" "release_win\"
+      - name: Build Windows EXE
+        run: pyinstaller --onefile --windowed --paths . --name "RawFastbootTool" fas_gui.py
+      - name: Bundle EXE + Real Fastboot
+        run: Copy-Item "dist\RawFastbootTool.exe" "release_win\"
+      - name: Upload Windows Full Package
+        uses: actions/upload-artifact@v4
+        with:
+          name: RawFastbootTool-Windows-Full
+          path: release_win/
+
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile C++ CLI Binary
+        run: g++ -O3 -std=c++17 fas.cpp -o fas-linux-x64
+      - name: Upload Linux Binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: RawFastbootTool-Linux-CLI
+          path: fas-linux-x64
+          
