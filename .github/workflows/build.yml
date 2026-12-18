@@ -18,17 +18,20 @@ jobs:
         run: pip install pyinstaller
       - name: Download Real Google Fastboot (Windows)
         run: |
-          Invoke-WebRequest -Uri "https://dl.google.com/android/repository/platform-tools-latest-windows.zip
-          " -OutFile "platform-tools.zip"
-          Expand-Archive -Path "platform-tools.zip" -DestinationPath "pt"
-          mkdir release_win
+          curl.exe -L "https://dl.google.com/android/repository/platform-tools-latest-windows.zip" -o platform-tools.zip
+          Expand-Archive -Path "platform-tools.zip" -DestinationPath "pt" -Force
+          New-Item -ItemType Directory -Force -Path "release_win"
           Copy-Item "pt\platform-tools\fastboot.exe" "release_win\"
           Copy-Item "pt\platform-tools\AdbWinApi.dll" "release_win\"
           Copy-Item "pt\platform-tools\AdbWinUsbApi.dll" "release_win\"
       - name: Build Windows EXE
-        run: pyinstaller --onefile --windowed --paths . --name "RawFastbootTool" fas_gui.py
+        run: |
+          pyinstaller --onefile --windowed --paths . --name "RawFastbootTool" fas_gui.py
+          pyinstaller --onefile --windowed --name "fas_test_gui" fas_test_gui.py
       - name: Bundle EXE + Real Fastboot
-        run: Copy-Item "dist\RawFastbootTool.exe" "release_win\"
+        run: |
+          Copy-Item "dist\RawFastbootTool.exe" "release_win\"
+          Copy-Item "dist\fas_test_gui.exe" "release_win\"
       - name: Upload Windows Full Package
         uses: actions/upload-artifact@v4
         with:
@@ -46,4 +49,5 @@ jobs:
         with:
           name: RawFastbootTool-Linux-CLI
           path: fas-linux-x64
+          
           
